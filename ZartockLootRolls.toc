@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Zartock Loot Rolls
+## Notes: One window for Need, Greed and Pass that also shows what everyone else in the group picked and rolled. /zlr test to preview.
+## Version: 0.1.0
+## SavedVariables: ZartockLootRollsDB
+
+Core.lua
+Window.lua
