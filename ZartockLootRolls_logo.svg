@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- Wobbles every edge a little, so lines look inked by hand -->
+    <filter id="handDrawn" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="5" result="wobble"/>
+      <feDisplacementMap in="SourceGraphic" in2="wobble" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- Paper/paint grain laid over the whole icon -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="3"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.9 0 0 0 -0.25"/>
+    </filter>
+    <filter id="blotches" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="17"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.7  0 0 0 0 0.45  0 0 0 0 0.95  1.6 0 0 0 -0.75"/>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <clipPath id="inFrame">
+      <rect x="36" y="36" width="440" height="440"/>
+    </clipPath>
+
+    <!-- A die drawn as a cube in a 0..180 x 0..190 box: top, left and right faces -->
+    <g id="dieBody">
+      <path d="M0 45 L90 0 L180 45 L90 90 Z" fill="#f2e6c4"/>
+      <path d="M0 45 L90 90 V190 L0 145 Z" fill="#cdb98a"/>
+      <path d="M90 90 L180 45 V145 L90 190 Z" fill="#a38a58"/>
+      <path d="M0 45 L90 0 L180 45 V145 L90 190 L0 145 Z M0 45 L90 90 L180 45 M90 90 V190" fill="none" stroke-width="9"/>
+      <path d="M18 46 L88 12" stroke="#fffaf0" stroke-width="5" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Frame: flat tones, worn rather than polished -->
+  <rect width="512" height="512" fill="#120a06"/>
+  <rect x="7" y="7" width="498" height="498" fill="#9c7430"/>
+  <path d="M7 7 H505 L476 36 H36 V476 L7 505 Z" fill="#d2a850"/>
+  <path d="M505 505 H7 L36 476 H476 V36 L505 7 Z" fill="#5f4217"/>
+  <path d="M14 14 H300 M14 14 V210" stroke="#f0d68c" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- nicks and scratches -->
+  <g stroke="#3a260c" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M168 12 l8 13"/>
+    <path d="M330 16 l-5 11 M338 14 l-3 8"/>
+    <path d="M15 340 l12 6"/>
+    <path d="M490 236 l-9 9"/>
+    <path d="M150 489 l7 10 M162 491 l3 6"/>
+    <path d="M492 380 l-10 4"/>
+  </g>
+  <rect x="32" y="32" width="448" height="448" fill="#120a06"/>
+
+  <!-- Backdrop: dark plum with a few loose brush strokes -->
+  <rect x="36" y="36" width="440" height="440" fill="#1c1224"/>
+  <g clip-path="url(#inFrame)">
+    <g filter="url(#handDrawn)">
+      <path d="M36 380 C110 350 190 392 268 366 C346 340 410 372 476 350 V476 H36 Z" fill="#2a1a33"/>
+      <path d="M36 436 C120 414 206 450 290 428 C370 408 430 436 476 422 V476 H36 Z" fill="#3a2440"/>
+      <path d="M62 96 C104 84 140 92 184 80" stroke="#2a1a33" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <path d="M350 84 C392 76 424 86 458 74" stroke="#2a1a33" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M392 300 C420 292 440 298 462 290" stroke="#120a10" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </g>
+    <rect x="36" y="36" width="440" height="440" filter="url(#blotches)" opacity="0.16"/>
+
+    <!-- Glow behind the gem: the colour of a good drop -->
+    <circle cx="256" cy="170" r="120" fill="#a64de8" opacity="0.55" filter="url(#softGlow)"/>
+
+    <g filter="url(#handDrawn)" stroke-linejoin="round" stroke-linecap="round" stroke="#120a06">
+      <!-- Cut gem up for grabs -->
+      <g transform="rotate(6 256 170)">
+        <path d="M206 98 H306 L350 144 L256 258 L162 144 Z" fill="#7b2fbe" stroke-width="10"/>
+        <path d="M206 98 L230 144 H282 L306 98 Z" fill="#c890ff" stroke="none"/>
+        <path d="M162 144 L206 98 L230 144 Z" fill="#9d52dc" stroke="none"/>
+        <path d="M306 98 L350 144 H282 Z" fill="#5e1f96" stroke="none"/>
+        <path d="M162 144 H230 L256 258 Z" fill="#8a3ccc" stroke="none"/>
+        <path d="M282 144 H350 L256 258 Z" fill="#4a1478" stroke="none"/>
+        <path d="M206 98 H306 L350 144 L256 258 L162 144 Z M162 144 H350 M206 98 L230 144 L256 258 L282 144 L306 98" fill="none" stroke-width="7"/>
+        <path d="M216 106 L232 134" stroke="#f3e6ff" stroke-width="6" fill="none"/>
+      </g>
+
+      <!-- Two dice tumbling in front -->
+      <g transform="translate(84 238) rotate(-8 90 95)">
+        <use href="#dieBody"/>
+        <g stroke="none" fill="#120a06">
+          <!-- top: one red pip -->
+          <ellipse cx="90" cy="45" rx="17" ry="9" fill="#b3261c"/>
+          <!-- left: two -->
+          <ellipse cx="26" cy="80" rx="9" ry="11" transform="rotate(26 26 80)"/>
+          <ellipse cx="64" cy="140" rx="9" ry="11" transform="rotate(26 64 140)"/>
+          <!-- right: three -->
+          <ellipse cx="114" cy="99" rx="9" ry="11" transform="rotate(-26 114 99)"/>
+          <ellipse cx="135" cy="118" rx="9" ry="11" transform="rotate(-26 135 118)"/>
+          <ellipse cx="156" cy="137" rx="9" ry="11" transform="rotate(-26 156 137)"/>
+        </g>
+      </g>
+      <g transform="translate(282 262) scale(0.78) rotate(14 90 95)">
+        <use href="#dieBody"/>
+        <g stroke="none" fill="#120a06">
+          <!-- top: four -->
+          <ellipse cx="62" cy="45" rx="11" ry="6"/>
+          <ellipse cx="118" cy="45" rx="11" ry="6"/>
+          <ellipse cx="90" cy="31" rx="11" ry="6"/>
+          <ellipse cx="90" cy="59" rx="11" ry="6"/>
+          <!-- left: five -->
+          <ellipse cx="22" cy="72" rx="8" ry="10" transform="rotate(26 22 72)"/>
+          <ellipse cx="68" cy="95" rx="8" ry="10" transform="rotate(26 68 95)"/>
+          <ellipse cx="45" cy="118" rx="8" ry="10" transform="rotate(26 45 118)"/>
+          <ellipse cx="22" cy="140" rx="8" ry="10" transform="rotate(26 22 140)"/>
+          <ellipse cx="68" cy="163" rx="8" ry="10" transform="rotate(26 68 163)"/>
+          <!-- right: six -->
+          <ellipse cx="112" cy="104" rx="8" ry="10" transform="rotate(-26 112 104)"/>
+          <ellipse cx="112" cy="134" rx="8" ry="10" transform="rotate(-26 112 134)"/>
+          <ellipse cx="112" cy="164" rx="8" ry="10" transform="rotate(-26 112 164)"/>
+          <ellipse cx="158" cy="81" rx="8" ry="10" transform="rotate(-26 158 81)"/>
+          <ellipse cx="158" cy="111" rx="8" ry="10" transform="rotate(-26 158 111)"/>
+          <ellipse cx="158" cy="141" rx="8" ry="10" transform="rotate(-26 158 141)"/>
+        </g>
+      </g>
+
+      <!-- A few coins spilled at the bottom -->
+      <g stroke-width="7">
+        <ellipse cx="96" cy="440" rx="30" ry="12" fill="#9c7430"/>
+        <ellipse cx="96" cy="432" rx="30" ry="12" fill="#e0b450"/>
+        <ellipse cx="96" cy="432" rx="16" ry="5" fill="none" stroke="#9c7430" stroke-width="4"/>
+        <ellipse cx="420" cy="446" rx="26" ry="10" fill="#e0b450"/>
+        <ellipse cx="420" cy="446" rx="13" ry="4" fill="none" stroke="#9c7430" stroke-width="4"/>
+        <g transform="rotate(-24 260 446)">
+          <ellipse cx="260" cy="446" rx="14" ry="26" fill="#e0b450"/>
+          <ellipse cx="262" cy="446" rx="6" ry="14" fill="none" stroke="#9c7430" stroke-width="4"/>
+        </g>
+      </g>
+
+      <!-- Loose glints, uneven on purpose -->
+      <g fill="#e6c8ff" stroke="none">
+        <path d="M118 150 l8 -5 l3 8 l-8 4 z"/>
+        <path d="M150 96 l5 -2 l1 6 l-5 1 z"/>
+        <path d="M384 168 l6 1 l-2 6 l-5 -2 z"/>
+        <path d="M404 112 l8 -3 l1 8 l-7 2 z"/>
+        <path d="M86 236 l4 -3 l3 5 l-5 3 z"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Grain over everything -->
+  <rect width="512" height="512" filter="url(#grain)" opacity="0.22"/>
+</svg>
