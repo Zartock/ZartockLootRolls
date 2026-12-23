@@ -8,7 +8,8 @@
 -- chat messages ("Alice has selected Need for: [item]"), so those are read
 -- and matched to the open rolls by item link. When two copies of the same
 -- item are up at once, chat can't tell them apart; a choice then goes to
--- the oldest copy that has no choice from that person yet.
+-- the oldest copy that has no choice from that person yet. The player's own
+-- choices don't need the guess: the roll calls are hooked and name the roll.
 
 local ADDON_NAME, ns = ...;
 
@@ -16,6 +17,10 @@ local KEEP_AFTER_RESULT = 5;    -- seconds a finished roll stays in the window
 local KEEP_AFTER_END = 30;      -- same, when the roll closed but chat named no winner
 
 local ROLL_TYPES = { pass = 0, need = 1, greed = 2, de = 3 };
+local CHOICE_BY_TYPE = {};
+for choice, rollType in pairs(ROLL_TYPES) do
+    CHOICE_BY_TYPE[rollType] = choice;
+end
 
 ns.rolls = {};      -- by rollID
 ns.order = {};      -- rollIDs, oldest first
@@ -105,8 +110,13 @@ end
 ----------------------------------------------------------------------------
 
 local function StartRoll(rollID, rollTime)
-    if ns.rolls[rollID] then
-        return;
+    local old = ns.rolls[rollID];
+    if old then
+        if not old.ended then
+            return;
+        end
+        -- A finished roll that is only still on display; its ID is in use again.
+        ns.RemoveRoll(rollID);
     end
     local texture, name, count, quality, bindOnPickUp, canNeed, canGreed, canDisenchant = GetLootRollItemInfo(rollID);
     local link = GetLootRollItemLink(rollID);
@@ -146,6 +156,27 @@ local function StartRoll(rollID, rollTime)
     ns.Refresh();
 end
 
+-- Rolls that were already going when the UI loaded: the game doesn't announce
+-- those again after a /reload, but it can list them.
+local function RestoreRolls()
+    if not GetActiveLootRollIDs or not GetLootRollTimeLeft then
+        return;
+    end
+    for _, rollID in ipairs(GetActiveLootRollIDs() or {}) do
+        local left = GetLootRollTimeLeft(rollID) or 0;
+        if left > 0 and not ns.rolls[rollID] then
+            StartRoll(rollID, left);
+            local roll = ns.rolls[rollID];
+            -- What others picked before the reload can't be looked up.
+            roll.restored = true;
+            -- The timer bar continues from where it was instead of starting full.
+            local total = C_Loot and C_Loot.GetLootRollDuration and C_Loot.GetLootRollDuration(rollID);
+            roll.duration = math.max(left, total or 0) / 1000;
+        end
+    end
+    ns.Refresh();
+end
+
 -- The roll is over for this client: everyone picked or time ran out.
 local function EndRoll(rollID)
     local roll = ns.rolls[rollID];
@@ -162,6 +193,38 @@ local function Finish(roll)
     roll.finishedAt = GetTime();
 end
 
+-- Notes our own choice on the exact roll it was made for. Chat repeats it a
+-- moment later; awaitingChat lets that message be matched to this roll and
+-- not to another copy of the same item.
+local function RecordMyChoice(rollID, rollType)
+    local roll = ns.rolls[rollID];
+    local choice = CHOICE_BY_TYPE[rollType];
+    -- The roll may already count as ended: the game can close it on our side
+    -- as soon as we choose.
+    if not roll or not choice or roll.myChoice then
+        return;
+    end
+    roll.myChoice = choice;
+    roll.awaitingChat = true;
+    GetPlayer(roll, myName).choice = choice;
+    ns.Refresh();
+end
+
+-- Hooked so that choices made in the default roll frames count too.
+hooksecurefunc("RollOnLoot", function(rollID, rollType)
+    -- Bind-on-pickup items get the game's usual "are you sure" popup first;
+    -- accepting it calls ConfirmLootRoll.
+    local roll = ns.rolls[rollID];
+    if roll and (not roll.bindOnPickUp or rollType == ROLL_TYPES.pass) then
+        RecordMyChoice(rollID, rollType);
+    elseif roll then
+        roll.unconfirmed = rollType;
+    end
+end);
+if ConfirmLootRoll then
+    hooksecurefunc("ConfirmLootRoll", RecordMyChoice);
+end
+
 function ns.Choose(rollID, choice)
     local roll = ns.rolls[rollID];
     if not roll or roll.ended or roll.myChoice then
@@ -170,16 +233,10 @@ function ns.Choose(rollID, choice)
     if roll.preview then
         roll.myChoice = choice;
         GetPlayer(roll, myName).choice = choice;
+        ns.Refresh();
     else
-        -- Bind-on-pickup items get the game's usual "are you sure" popup
-        -- first, so the choice is only recorded once chat confirms it.
         RollOnLoot(rollID, ROLL_TYPES[choice]);
-        if not roll.bindOnPickUp or choice == "pass" then
-            roll.myChoice = choice;
-            GetPlayer(roll, myName).choice = choice;
-        end
     end
-    ns.Refresh();
 end
 
 ----------------------------------------------------------------------------
@@ -304,20 +361,61 @@ local function ParseMessage(msg)
     end
 end
 
--- Open rolls for this item, oldest first, that the test accepts; if none
--- does, the oldest open one.
-local function FindRoll(key, test)
-    local fallback;
-    for _, id in ipairs(ns.order) do
-        local roll = ns.rolls[id];
-        if roll.key == key and not roll.finishedAt and not roll.preview then
-            if test(roll) then
+-- The oldest unfinished roll for this item that passes the first test; if
+-- none does, the second test is tried, and so on.
+local function FindRoll(key, ...)
+    for i = 1, select("#", ...) do
+        local test = select(i, ...);
+        for _, id in ipairs(ns.order) do
+            local roll = ns.rolls[id];
+            if roll.key == key and not roll.finishedAt and not roll.preview and test(roll) then
                 return roll;
             end
-            fallback = fallback or roll;
         end
     end
-    return fallback;
+end
+
+local function AnyRoll()
+    return true;
+end
+
+-- Whether the game can have a result for this roll. While we still have to
+-- pick and there is time left it can't, so a result in chat is about another
+-- copy of the item and must not close this one. The few seconds of slack are
+-- for results that arrive just before our own timer runs out.
+local function CanHaveResult(roll)
+    return roll.ended or roll.myChoice ~= nil or GetTime() > roll.endsAt - 3;
+end
+
+-- Chat reports a choice of ours. The hooks normally noted it already, on the
+-- right roll. If they didn't, it is only used when there is no doubt which
+-- copy it is about: a wrong guess takes the buttons off a roll that is still
+-- open.
+local function OnMyChoiceMessage(key, choice)
+    local noted = FindRoll(key, function(r)
+        return r.awaitingChat and r.myChoice == choice;
+    end);
+    if noted then
+        noted.awaitingChat = nil;
+        return;
+    end
+
+    local roll = FindRoll(key, function(r)
+        return not r.myChoice and CHOICE_BY_TYPE[r.unconfirmed] == choice;
+    end);
+    if not roll then
+        local copies = 0;
+        for _, id in ipairs(ns.order) do
+            if ns.rolls[id].key == key then
+                copies = copies + 1;
+            end
+        end
+        roll = copies == 1 and FindRoll(key, AnyRoll);
+    end
+    if roll and not roll.myChoice then
+        roll.myChoice = choice;
+        GetPlayer(roll, myName).choice = choice;
+    end
 end
 
 local function OnLootMessage(msg)
@@ -331,7 +429,9 @@ local function OnLootMessage(msg)
     local kind = p.kind;
 
     if kind == "allpassed" then
-        local roll = FindRoll(key, function() return true; end);
+        local roll = FindRoll(key, function(r)
+            return r.myChoice == "pass";
+        end, CanHaveResult);
         if roll then
             roll.allPassed = true;
             Finish(roll);
@@ -339,7 +439,10 @@ local function OnLootMessage(msg)
     elseif not name then
         return;
     elseif kind == "won" then
-        local roll = FindRoll(key, function() return true; end);
+        local roll = FindRoll(key, function(r)
+            local rec = r.players[name];
+            return CanHaveResult(r) and number and rec and rec.roll == number;
+        end, CanHaveResult);
         if roll then
             local rec = GetPlayer(roll, name, nil, fullName);
             rec.roll = rec.roll or number;
@@ -349,18 +452,23 @@ local function OnLootMessage(msg)
     elseif kind == "rolled" then
         local roll = FindRoll(key, function(r)
             local rec = r.players[name];
-            return rec and rec.choice and not rec.roll;
+            return CanHaveResult(r) and rec and rec.choice == p.choice and not rec.roll;
+        end, function(r)
+            local rec = r.players[name];
+            return CanHaveResult(r) and not (rec and rec.roll);
         end);
         if roll then
             local rec = GetPlayer(roll, name, nil, fullName);
             rec.roll = number;
             rec.choice = rec.choice or p.choice;
         end
+    elseif name == myName and kind ~= "autopass" then
+        OnMyChoiceMessage(key, kind);
     else
         local roll = FindRoll(key, function(r)
             local rec = r.players[name];
             return not (rec and rec.choice);
-        end);
+        end, AnyRoll);
         if roll then
             local rec = GetPlayer(roll, name, nil, fullName);
             if kind == "autopass" then
@@ -491,9 +599,12 @@ events:SetScript("OnEvent", function(self, event, ...)
         C_Timer.NewTicker(1, Cleanup);
 
         self:UnregisterEvent("ADDON_LOADED");
+        self:RegisterEvent("PLAYER_ENTERING_WORLD");
         self:RegisterEvent("START_LOOT_ROLL");
         self:RegisterEvent("CANCEL_LOOT_ROLL");
         self:RegisterEvent("CHAT_MSG_LOOT");
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        RestoreRolls();
     elseif event == "START_LOOT_ROLL" then
         StartRoll(...);
     elseif event == "CANCEL_LOOT_ROLL" then

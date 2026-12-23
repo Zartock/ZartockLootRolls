@@ -33,9 +33,10 @@ the same lines you'd otherwise read yourself. If two copies of the same item
 drop at once, chat doesn't say which copy someone rolled on, so the addon
 fills in the first copy before the second.
 
-Rolls that were already open before a /reload don't come back, because the
-game doesn't tell addons about them afterwards. The default frames don't
-come back either. Finish your rolls before reloading.
+If you /reload during a roll, the items you haven't rolled on yet come back
+with the time they have left. What other people picked before the reload is
+gone though, so they show as "Unknown" until chat says something new about
+them.
 
 ## Feedback
 

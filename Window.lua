@@ -324,6 +324,10 @@ local function ChoiceText(roll, rec)
     if choice then
         return Colored(choice.color, choice.label);
     end
+    if roll.restored then
+        -- They may have picked before our /reload.
+        return Colored("ff808080", "Unknown");
+    end
     return Colored("ff808080", roll.ended and "No answer" or "Waiting");
 end
 

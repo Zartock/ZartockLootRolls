@@ -19,7 +19,7 @@ from pathlib import Path
 
 import requests
 
-PROJECT_ID = 0  # set once the CurseForge project exists
+PROJECT_ID = 1897239  # https://authors.curseforge.com/#/projects/1897239
 API = "https://wow.curseforge.com/api"
 
 ROOT = Path(__file__).resolve().parent
